@@ -1,0 +1,447 @@
+openapi: 3.0.0
+info:
+  title: MCP Tool Skills - AI Chatbot
+  description: |
+    MCP (Model Context Protocol) tool definitions for AI chatbot task operations.
+    
+    These tools are called by the Cohere-powered AI agent to perform task operations
+    on behalf of the user. All tools enforce user isolation and authentication.
+  version: 1.0.0
+
+tags:
+  - name: MCP Tools
+    description: AI agent tool definitions
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT token from Better Auth
+
+  schemas:
+    # ========================================================================
+    # ADD_TASK TOOL
+    # ========================================================================
+    AddTaskInput:
+      type: object
+      required:
+        - title
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Task title (1-200 characters)
+          example: "Review pull requests"
+        description:
+          type: string
+          nullable: true
+          maxLength: 1000
+          description: Optional task description
+          example: "By Friday EOD"
+
+    AddTaskOutput:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "Task added successfully"
+        data:
+          type: object
+          properties:
+            id:
+              type: integer
+              example: 5
+            title:
+              type: string
+              example: "Review pull requests"
+            description:
+              type: string
+              nullable: true
+              example: "By Friday EOD"
+            completed:
+              type: boolean
+              example: false
+            created_at:
+              type: string
+              format: date-time
+              example: "2026-02-19T10:00:00Z"
+
+    # ========================================================================
+    # LIST_TASKS TOOL
+    # ========================================================================
+    ListTasksInput:
+      type: object
+      properties:
+        filter:
+          type: string
+          enum: [all, pending, completed]
+          default: all
+          description: Filter tasks by completion status
+          example: "pending"
+
+    ListTasksOutput:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "Retrieved 3 tasks"
+        data:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+                example: 1
+              title:
+                type: string
+                example: "Buy groceries"
+              description:
+                type: string
+                nullable: true
+                example: null
+              completed:
+                type: boolean
+                example: false
+              created_at:
+                type: string
+                format: date-time
+                example: "2026-02-18T09:00:00Z"
+
+    # ========================================================================
+    # COMPLETE_TASK TOOL
+    # ========================================================================
+    CompleteTaskInput:
+      type: object
+      required:
+        - task_id
+      properties:
+        task_id:
+          type: integer
+          description: ID of the task to complete
+          example: 3
+
+    CompleteTaskOutput:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "Task marked as complete"
+        data:
+          type: object
+          properties:
+            id:
+              type: integer
+              example: 3
+            title:
+              type: string
+              example: "Finish report"
+            completed:
+              type: boolean
+              example: true
+            updated_at:
+              type: string
+              format: date-time
+              example: "2026-02-19T10:30:00Z"
+
+    # ========================================================================
+    # DELETE_TASK TOOL
+    # ========================================================================
+    DeleteTaskInput:
+      type: object
+      required:
+        - task_id
+      properties:
+        task_id:
+          type: integer
+          description: ID of the task to delete
+          example: 2
+
+    DeleteTaskOutput:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "Task deleted successfully"
+        data:
+          type: object
+          additionalProperties: false
+          description: Empty object (task permanently removed)
+          example: {}
+
+    # ========================================================================
+    # UPDATE_TASK TOOL
+    # ========================================================================
+    UpdateTaskInput:
+      type: object
+      required:
+        - task_id
+      properties:
+        task_id:
+          type: integer
+          description: ID of the task to update
+          example: 1
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          nullable: true
+          description: New title (optional, must be 1-200 chars if provided)
+          example: "Urgent: Review PRs"
+        description:
+          type: string
+          nullable: true
+          maxLength: 1000
+          description: New description (optional, max 1000 chars)
+          example: "Updated deadline to EOD"
+
+    UpdateTaskOutput:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "Task updated successfully"
+        data:
+          type: object
+          properties:
+            id:
+              type: integer
+              example: 1
+            title:
+              type: string
+              example: "Urgent: Review PRs"
+            description:
+              type: string
+              nullable: true
+              example: "Updated deadline to EOD"
+            completed:
+              type: boolean
+              example: false
+            updated_at:
+              type: string
+              format: date-time
+              example: "2026-02-19T11:00:00Z"
+
+    # ========================================================================
+    # SAVE_MESSAGE TOOL (Conversation History)
+    # ========================================================================
+    SaveMessageInput:
+      type: object
+      required:
+        - conversation_id
+        - role
+        - content
+      properties:
+        conversation_id:
+          type: string
+          format: uuid
+          description: Conversation session ID
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        role:
+          type: string
+          enum: [user, assistant]
+          description: Message sender type
+          example: "user"
+        content:
+          type: string
+          minLength: 1
+          maxLength: 10000
+          description: Message content
+          example: "Add a task to call the dentist"
+
+    SaveMessageOutput:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "Message saved"
+        data:
+          type: object
+          properties:
+            id:
+              type: integer
+              example: 10
+            conversation_id:
+              type: string
+              example: "550e8400-e29b-41d4-a716-446655440000"
+            role:
+              type: string
+              example: "user"
+            timestamp:
+              type: string
+              format: date-time
+              example: "2026-02-19T10:00:00Z"
+
+    # ========================================================================
+    # LOAD_HISTORY TOOL (Conversation History)
+    # ========================================================================
+    LoadHistoryInput:
+      type: object
+      required:
+        - conversation_id
+      properties:
+        conversation_id:
+          type: string
+          format: uuid
+          description: Conversation session ID
+          example: "550e8400-e29b-41d4-a716-446655440000"
+
+    LoadHistoryOutput:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "Loaded 5 messages"
+        data:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+                example: 1
+              role:
+                type: string
+                example: "user"
+              content:
+                type: string
+                example: "What tasks do I have?"
+              timestamp:
+                type: string
+                format: date-time
+                example: "2026-02-19T09:55:00Z"
+
+    # ========================================================================
+    # CONVERSATION_ID TOOL
+    # ========================================================================
+    CreateConversationInput:
+      type: object
+      properties:
+        user_id:
+          type: string
+          description: Authenticated user ID
+          example: "user_123"
+
+    CreateConversationOutput:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "Conversation created"
+        data:
+          type: object
+          properties:
+            conversation_id:
+              type: string
+              format: uuid
+              example: "550e8400-e29b-41d4-a716-446655440000"
+            created_at:
+              type: string
+              format: date-time
+              example: "2026-02-19T10:00:00Z"
+
+    # ========================================================================
+    # IDENTIFY_USER TOOL
+    # ========================================================================
+    IdentifyUserOutput:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "User identified"
+        data:
+          type: object
+          properties:
+            user_id:
+              type: string
+              example: "user_123"
+            email:
+              type: string
+              example: "user@example.com"
+            name:
+              type: string
+              example: "John Doe"
+
+    # ========================================================================
+    # USER_INFO TOOL
+    # ========================================================================
+    UserInfoOutput:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "User information retrieved"
+        data:
+          type: object
+          properties:
+            user_id:
+              type: string
+              example: "user_123"
+            email:
+              type: string
+              example: "user@example.com"
+            name:
+              type: string
+              example: "John Doe"
+            created_at:
+              type: string
+              format: date-time
+              example: "2026-02-15T08:00:00Z"
+
+    # ========================================================================
+    # COMMON ERROR RESPONSES
+    # ========================================================================
+    ToolError:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+          example: "Task not found"
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              example: "INVALID_TASK_ID"
+            details:
+              type: object
+              additionalProperties: true
+              example:
+                task_id: 999
+                reason: "Task does not exist or you don't have permission"
